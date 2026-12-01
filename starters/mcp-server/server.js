@@ -1,8 +1,10 @@
 // An MCP server over HTTP. You don't need to touch this file: the tools are in tools.js.
 // It speaks the initialize-based protocol (2025-11-25 and earlier), which
-// Claude, ChatGPT, Cursor and other assistants use today.
+// Claude, ChatGPT, Cursor and other assistants use today. Assistants sign in first
+// (auth.js), so only the ones you approve can call your tools.
 import { serve } from '@hono/node-server'
 import { Hono } from 'hono'
+import { addSignIn, origin, requireToken } from './auth.js'
 import { tools } from './tools.js'
 
 const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26']
@@ -47,16 +49,19 @@ const app = new Hono()
 
 // The home page says how to connect.
 app.get('/', (c) => {
-  const url = new URL('/mcp', c.req.url).href
+  const url = `${origin(c)}/mcp`
   return c.json({
     name: 'mcp-server',
     mcp: url,
     connect: `claude mcp add --transport http dukoi ${url}`,
+    sign_in: `Your assistant opens a page that asks for a code. It's in this app's log: dukoi logs ${process.env.DUKOI_APP ?? 'mcp-server'}`,
     tools: tools.map((t) => t.name),
   })
 })
 
-app.post('/mcp', async (c) => {
+addSignIn(app)
+
+app.post('/mcp', requireToken, async (c) => {
   const message = await c.req.json().catch(() => null)
   if (!message?.method) return c.json(failure(null, -32700, 'Send one JSON-RPC message.'), 400)
   // Notifications have no id and need no answer.
