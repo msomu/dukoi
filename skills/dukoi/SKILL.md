@@ -167,7 +167,7 @@ Each one deploys with no edits. Start from the closest one and change its one fi
 | `uptime-watch` | Checks sites every minute and sends push alerts | `sites.js` |
 | `cron-jobs` | Scheduled jobs with their last result | `jobs.js` |
 
-`mcp-server` asks each assistant to sign in. The approval page wants a 6-digit code that the app writes to its log, so tell the user to run `dukoi logs mcp-server` and type the code themselves.
+`mcp-server` asks each assistant to sign in, and sign-in needs https. Run `dukoi expose mcp-server` first and connect the assistant to the public URL plus `/mcp`, never to the Wi-Fi address. The approval page wants a 6-digit code that the app writes to its log, so tell the user to run `dukoi logs mcp-server` and type the code themselves.
 
 `telegram-bot` needs `TELEGRAM_BOT_TOKEN`. When `init` isn't run in a terminal it skips the question, so ask the user to run `dukoi env set TELEGRAM_BOT_TOKEN=...` themselves, or pass the token they give you straight to it.
 

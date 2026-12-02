@@ -8,7 +8,11 @@ All notable changes to Dukoi are listed here. The format follows [Keep a Changel
 
 ### Added
 
-- Sign-in for the `mcp-server` template. Assistants connect with OAuth, so Claude.ai and the Claude app can use it through `dukoi expose`, and only the assistants you approve can call your tools. To approve one, type the 6-digit code the app writes to its log (`dukoi logs mcp-server`). There's no password to set.
+- Sign-in for the `mcp-server` template. Assistants connect with OAuth through the app's public URL (`dukoi expose`), so Claude.ai, the Claude app and Claude Code can use it, and only the assistants you approve can call your tools. To approve one, type the 6-digit code the app writes to its log (`dukoi logs mcp-server`). There's no password to set.
+
+### Changed
+
+- Assistants connect to the `mcp-server` template through its public URL, because they only sign in over https. Its Wi-Fi address no longer works for them, and its approval page says to run `dukoi expose` instead.
 
 ### Fixed
 

@@ -4,13 +4,19 @@ An [MCP](https://modelcontextprotocol.io) server your AI assistant can call, run
 
 ## Connect your assistant
 
-Open the app’s URL: it shows the exact command. For Claude Code:
+Assistants sign in over https, and on Wi-Fi the phone only has plain http. So give the app a public URL first:
 
 ```bash
-claude mcp add --transport http dukoi http://<phone>:<port>/mcp
+dukoi expose mcp-server
 ```
 
-For Claude.ai, the Claude app or another assistant outside your Wi-Fi, run `dukoi expose` and add a custom connector with the public URL and `/mcp` on the end. A custom domain (`--domain`) keeps the URL the same across restarts. Don't add `--auth`: this app has its own sign-in.
+Open the public URL: it shows the exact command. For Claude Code:
+
+```bash
+claude mcp add --transport http dukoi https://<public URL>/mcp
+```
+
+For Claude.ai, the Claude app or another assistant, add a custom connector with the public URL and `/mcp` on the end. A custom domain (`--domain`) keeps the URL the same across restarts. Don't add `--auth`: this app has its own sign-in.
 
 ## Approve it
 

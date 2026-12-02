@@ -10,9 +10,9 @@ import Terminal from '#lib/components/docs/Terminal.svelte'
 const response = `{
   "name": "mcp-server",
   "mcp": "http://192.168.0.112:3002/mcp",
-  "tools": ["save_note", "list_notes"],
-  "connect": "claude mcp add --transport http dukoi http://192.168.0.112:3002/mcp",
-  "sign_in": "Your assistant opens a page that asks for a code. It's in this app's log: dukoi logs mcp-server"
+  "connect": "Assistants sign in over https. Run dukoi expose mcp-server, then: claude mcp add --transport http dukoi https://<public URL>/mcp",
+  "sign_in": "Your assistant opens a page that asks for a code. It's in this app's log: dukoi logs mcp-server",
+  "tools": ["save_note", "list_notes"]
 }`
 
 const change = `{
@@ -32,9 +32,11 @@ const change = `{
     <Browser url="192.168.0.112:3002">
       <pre class="overflow-x-auto px-[22px] py-5 font-mono text-sm leading-6">{response}</pre>
     </Browser>
-    <p>Connect Claude Code to it:</p>
-    <Terminal command="claude mcp add --transport http dukoi http://192.168.0.112:3002/mcp" />
-    <p>For Claude.ai, the Claude app or another assistant outside your Wi-Fi, give the app a <a href="/docs/public-urls">public URL</a> and add a custom connector with that URL, plus <code>/mcp</code>.</p>
+    <p>Assistants sign in over https, and on Wi-Fi the phone only has plain http. So give the app a <a href="/docs/public-urls">public URL</a> first:</p>
+    <Terminal command="dukoi expose mcp-server" />
+    <p>Then connect Claude Code to that URL, plus <code>/mcp</code>:</p>
+    <Terminal command="claude mcp add --transport http dukoi https://<public URL>/mcp" />
+    <p>For Claude.ai, the Claude app or another assistant, add a custom connector with the same URL.</p>
   </Section>
 
   <Section id="sign-in" title="Approve your assistant">

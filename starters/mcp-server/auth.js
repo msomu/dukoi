@@ -1,7 +1,8 @@
 // Sign-in for assistants (OAuth 2.1 with PKCE), so Claude.ai, the Claude app, Claude Code
 // and others can connect, and nobody else can call your tools. There's no password: to
 // approve a connection you type a 6-digit code that this app writes to its own log, which
-// only your phone and paired computers can read. You don't need to touch this file.
+// only your phone and paired computers can read. Assistants only sign in over https, so
+// they connect through the app's public URL (dukoi expose). You don't need to touch this file.
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -16,6 +17,7 @@ const REGISTRATIONS_PER_HOUR = 30
 const MAX_CLIENTS = 100
 const AUTH_METHODS = ['client_secret_basic', 'client_secret_post', 'none']
 const APP = process.env.DUKOI_APP ?? 'mcp-server'
+const LOOPBACK = ['localhost', '127.0.0.1', '[::1]']
 
 // Registered assistants and their tokens, kept apart from your tools' data.
 const db = new DatabaseSync(join(process.env.DATA_DIR ?? '.', 'sign-in.db'))
@@ -51,6 +53,12 @@ export function origin(c) {
   const url = new URL(c.req.url)
   const proto = c.req.header('x-forwarded-proto') ?? url.protocol.slice(0, -1)
   return `${proto}://${c.req.header('host') ?? url.host}`
+}
+
+/** True where assistants can finish signing in: over https, or on this computer. */
+export function secure(c) {
+  const url = new URL(origin(c))
+  return url.protocol === 'https:' || LOOPBACK.includes(url.hostname)
 }
 
 export function addSignIn(app) {
@@ -171,8 +179,7 @@ function allowedRedirect(uri) {
   try {
     const u = new URL(uri)
     if (u.hash) return false
-    const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname)
-    return u.protocol === 'https:' || (u.protocol === 'http:' && loopback)
+    return u.protocol === 'https:' || (u.protocol === 'http:' && LOOPBACK.includes(u.hostname))
   } catch {
     return false
   }
@@ -219,6 +226,17 @@ function authorizeForm(c) {
     return fail('unsupported_response_type', 'Only code is supported.')
   if (q.code_challenge_method !== 'S256' || !/^[\w-]{43,128}$/.test(q.code_challenge ?? '')) {
     return fail('invalid_request', 'PKCE with S256 is required.')
+  }
+  // OAuth 2.1 assistants, Claude Code among them, won't fetch their tokens over plain http.
+  // Say so now, before the person types a code only to see the assistant fail.
+  if (!secure(c)) {
+    return htmlPage(
+      c,
+      400,
+      'Connect through the public URL',
+      `<p>Your assistant can only finish signing in over https, and this address is plain http.</p>
+<p>On your computer, run <code>dukoi expose ${esc(APP)}</code>, then connect your assistant to the public URL with <code>/mcp</code> on the end.</p>`,
+    )
   }
   if (!underLimit(codeTimes, CODES_PER_10_MINUTES, 10 * MINUTE)) {
     return page(c, 429, 'Too many codes', 'Wait 10 minutes, then connect again.')
@@ -308,12 +326,14 @@ ${error ? `<p class="error">${esc(error)}</p>` : ''}
   return c.html(layout(`Connect ${p.client.name}`, body), status)
 }
 
-function page(c, status, title, detail) {
+const page = (c, status, title, detail) => htmlPage(c, status, title, `<p>${esc(detail)}</p>`)
+
+function htmlPage(c, status, title, body) {
   c.header(
     'Content-Security-Policy',
     "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
   )
-  return c.html(layout(title, `<p>${esc(detail)}</p>`), status)
+  return c.html(layout(title, body), status)
 }
 
 // ---- Tokens ----
@@ -455,7 +475,7 @@ const layout = (title, body) => `<!doctype html>
   body { margin: 0; padding: 2rem 1.25rem; }
   main { max-width: 30rem; margin: 0 auto; }
   h1 { font-size: 1.5rem; margin: 0 0 1rem; }
-  code { font-size: 0.9em; padding: 0.1em 0.3em; border-radius: 4px; background: #8882; }
+  code { font-size: 0.9em; padding: 0.1em 0.3em; border-radius: 4px; background: #8882; white-space: nowrap; }
   .error { color: #d92d20; font-weight: 600; }
   input { font: inherit; font-size: 1.5rem; letter-spacing: 0.3em; width: 9ch; padding: 0.4rem 0.6rem; }
   button { font: inherit; padding: 0.6rem 1.2rem; margin: 1rem 0.5rem 0 0; border-radius: 8px; border: 1px solid #8886; cursor: pointer; }
